@@ -1,0 +1,79 @@
+@model Sistema_Facturacion.ViewModels.Compras.CompraCreateViewModel
+@{
+    ViewData["Title"] = "Registrar compra";
+}
+<h1>Registrar compra</h1>
+<hr />
+<form asp-action="Create" method="post" id="compraForm">
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label class="form-label">Proveedor</label>
+            <select asp-for="ProveedorId" asp-items="Model.Proveedores" class="form-select"></select>
+        </div>
+        <div class="col-md-6 d-flex align-items-end">
+            <button type="button" class="btn btn-success" id="btnAdd">Agregar producto</button>
+        </div>
+    </div>
+
+    <table class="table align-middle" id="itemsTable">
+        <thead>
+            <tr>
+                <th style="width: 45%">Producto</th>
+                <th style="width: 15%">Cantidad</th>
+                <th style="width: 20%">Precio</th>
+                <th class="text-end" style="width: 20%">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3" class="text-end fw-bold">Total</td>
+                <td class="text-end fw-bold"><span id="total">$0.00</span></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <button type="submit" class="btn btn-primary">Guardar</button>
+    <a asp-action="Index" class="btn btn-secondary ms-2">Cancelar</a>
+</form>
+
+@section Scripts {
+<script>
+    const productos = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Productos?.Select(p => new { id = int.Parse(p.Value!), texto = p.Text })))
+    const tbody = document.querySelector('#itemsTable tbody');
+    const totalEl = document.getElementById('total');
+
+    function recalc(){
+        let total = 0;
+        tbody.querySelectorAll('tr').forEach(row =>{
+            const qty = Number(row.querySelector('.qty').value||0);
+            const price = Number(row.querySelector('.price').value||0);
+            const sub = qty * price;
+            row.querySelector('.sub').textContent = sub.toLocaleString(undefined,{style:'currency',currency:'USD'});
+            total += sub;
+        });
+        totalEl.textContent = total.toLocaleString(undefined,{style:'currency',currency:'USD'});
+    }
+
+    function addRow(){
+        const idx = tbody.querySelectorAll('tr').length;
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>
+                <select name="Items[${idx}].ProductoId" class="form-select">
+                    ${productos.map(p=>`<option value="${p.id}">${p.texto}</option>`).join('')}
+                </select>
+            </td>
+            <td><input class="form-control qty" name="Items[${idx}].Cantidad" type="number" min="1" value="1" /></td>
+            <td><input class="form-control price" name="Items[${idx}].PrecioUnitario" type="number" min="0.01" step="0.01" value="0.00" /></td>
+            <td class="text-end"><span class="sub">$0.00</span></td>
+        `;
+        tbody.appendChild(row);
+        row.querySelector('.qty').addEventListener('input', recalc);
+        row.querySelector('.price').addEventListener('input', recalc);
+        recalc();
+    }
+
+    document.getElementById('btnAdd')?.addEventListener('click', addRow);
+</script>
+}

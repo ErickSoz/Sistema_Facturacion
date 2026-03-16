@@ -1,0 +1,32 @@
+@model Sistema_Facturacion.Models.Factura
+@{
+    ViewData["Title"] = "Anular factura";
+}
+<h1>Anular factura @(!string.IsNullOrWhiteSpace(Model.Codigo) ? ("#"+Model.Codigo) : ("#"+Model.Id))</h1>
+<p>¿Está seguro que desea anular esta factura? Se revertirá el stock de los productos y se registrará un movimiento de inventario.</p>
+<div class="mb-3">
+    <div><strong>Cliente:</strong> @Model.Cliente?.Nombre</div>
+    <div><strong>Total:</strong> @Model.Total.ToString("C2")</div>
+</div>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th class="text-end">Cantidad</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var d in Model.Detalles)
+    {
+        <tr>
+            <td>@d.Producto?.Descripcion</td>
+            <td class="text-end">@d.Cantidad</td>
+        </tr>
+    }
+    </tbody>
+</table>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Anular</button>
+    <a asp-action="Index" class="btn btn-secondary ms-2">Cancelar</a>
+</form>

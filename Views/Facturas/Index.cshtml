@@ -1,0 +1,144 @@
+@model IEnumerable<Sistema_Facturacion.ViewModels.Facturas.FacturaListItemViewModel>
+@{
+    ViewData["Title"] = "Facturas";
+    int total = ViewBag.TotalCount ?? 0;
+    int page = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 25;
+    string q = ViewBag.Q as string ?? string.Empty;
+    string desde = ViewBag.Desde as string ?? string.Empty;
+    string hasta = ViewBag.Hasta as string ?? string.Empty;
+    int pages = (int)Math.Ceiling(total / (double)pageSize);
+
+    var groups = Model
+        .GroupBy(f => f.Fecha.ToLocalTime().Date)
+        .OrderByDescending(g => g.Key)
+        .ToList();
+}
+<h1>Facturas</h1>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input type="text" name="q" value="@q" class="form-control" placeholder="Buscar por código o número" />
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="desde" value="@desde" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="hasta" value="@hasta" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <select name="pageSize" class="form-select">
+            <option value="25" selected="@(pageSize==25)">25</option>
+            <option value="50" selected="@(pageSize==50)">50</option>
+            <option value="100" selected="@(pageSize==100)">100</option>
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <a class="btn btn-success" asp-action="Create">Nueva factura</a>
+    </div>
+</form>
+
+@if (groups.Count == 0)
+{
+    <div class="alert alert-light">Sin resultados.</div>
+}
+else
+{
+    <div class="d-flex gap-2 mb-2">
+        <button class="btn btn-sm btn-outline-secondary" type="button" id="btnExpandAll">Expandir todo</button>
+        <button class="btn btn-sm btn-outline-secondary" type="button" id="btnCollapseAll">Colapsar todo</button>
+    </div>
+    <div class="accordion" id="facturasAccordion">
+        @for (int gi = 0; gi < groups.Count; gi++)
+        {
+            var g = groups[gi];
+            var date = g.Key;
+            var cnt = g.Count();
+            var totalDia = g.Sum(x => x.Total);
+            var collapseId = $"grp_{date:yyyyMMdd}";
+            <div class="accordion-item mb-2">
+                <h2 class="accordion-header" id="heading_@collapseId">
+                    <button class="accordion-button @(gi==0? string.Empty : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="@(gi==0 ? "true" : "false")" aria-controls="@collapseId">
+                        <div class="w-100 d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">@date.ToString("dddd, dd 'de' MMMM yyyy")</span>
+                            <span>
+                                <span class="badge bg-light text-dark border me-2">@cnt facturas</span>
+                                <span class="badge bg-light text-dark border">@totalDia.ToString("C2")</span>
+                            </span>
+                        </div>
+                    </button>
+                </h2>
+                <div id="@collapseId" class="accordion-collapse collapse @(gi==0? "show" : string.Empty)" aria-labelledby="heading_@collapseId" data-bs-parent="#facturasAccordion">
+                    <div class="accordion-body p-0">
+                        <table class="table mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 15%">Código</th>
+                                    <th style="width: 20%">Fecha</th>
+                                    <th>Cliente</th>
+                                    <th style="width: 12%">Estado</th>
+                                    <th style="width: 12%">Total</th>
+                                    <th style="width: 8%">Ítems</th>
+                                    <th style="width: 10%"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var f in g.OrderByDescending(x => x.Fecha))
+                            {
+                                <tr class="@(f.Estado == Sistema_Facturacion.Models.FacturaEstado.Anulada ? "table-danger" : "")">
+                                    <td>@(string.IsNullOrWhiteSpace(f.Codigo) ? f.Id.ToString() : f.Codigo)</td>
+                                    <td>@f.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@f.Cliente</td>
+                                    <td>
+                                        @if (f.Estado == Sistema_Facturacion.Models.FacturaEstado.Anulada)
+                                        {
+                                            <span class="badge bg-danger">Anulada</span>
+                                        }
+                                        else if (f.Estado == Sistema_Facturacion.Models.FacturaEstado.Borrador)
+                                        {
+                                            <span class="badge bg-secondary">Borrador</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Emitida</span>
+                                        }
+                                    </td>
+                                    <td>@f.Total.ToString("C2")</td>
+                                    <td>@f.Items</td>
+                                    <td><a asp-action="Details" asp-route-id="@f.Id">Detalles</a></td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (pages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination">
+            @for (int i = 1; i <= pages; i++)
+            {
+                <li class="page-item @(i==page?"active":"")">
+                    <a class="page-link" asp-route-q="@q" asp-route-desde="@desde" asp-route-hasta="@hasta" asp-route-pageSize="@pageSize" asp-route-page="@i">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
+
+@section Scripts {
+<script>
+    const acc = document.getElementById('facturasAccordion');
+    document.getElementById('btnExpandAll')?.addEventListener('click', () => {
+        acc?.querySelectorAll('.accordion-collapse').forEach(c => c.classList.add('show'));
+    });
+    document.getElementById('btnCollapseAll')?.addEventListener('click', () => {
+        acc?.querySelectorAll('.accordion-collapse').forEach(c => c.classList.remove('show'));
+    });
+</script>
+}

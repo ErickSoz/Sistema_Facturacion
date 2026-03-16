@@ -1,0 +1,23 @@
+@page "{id}"
+@model Sistema_Facturacion.Pages.Users.EditRolesModel
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "AdminOnly")]
+@{
+    ViewData["Title"] = "Editar roles de usuario";
+}
+
+<h1>Editar roles de usuario</h1>
+<h4>@Model.UserEmail</h4>
+<hr />
+
+<form method="post">
+    <input type="hidden" asp-for="UserId" />
+    @foreach (var r in Model.AllRoles)
+    {
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="SelectedRoles" value="@r.Name" @(r.IsAssigned ? "checked" : "") />
+            <label class="form-check-label">@r.Name</label>
+        </div>
+    }
+    <button type="submit" class="btn btn-primary mt-3">Guardar</button>
+    <a asp-page="Index" class="btn btn-secondary mt-3">Cancelar</a>
+</form>

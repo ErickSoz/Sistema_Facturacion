@@ -1,0 +1,73 @@
+@model Sistema_Facturacion.Models.Factura
+@{
+    ViewData["Title"] = "Factura";
+}
+<h1>Factura @(!string.IsNullOrWhiteSpace(Model.Codigo) ? ("#" + Model.Codigo) : ("#" + Model.Id))</h1>
+<div class="mb-3">
+    <div><strong>Fecha:</strong> @Model.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+    <div><strong>Cliente:</strong> @Model.Cliente?.Nombre</div>
+    <div><strong>Total:</strong> @Model.Total.ToString("C2")</div>
+</div>
+<hr />
+<div class="row">
+    <div class="col-sm-10">
+        <dl class="row">
+            <dt class="col-sm-3">Código</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Codigo) ? Model.Id.ToString() : Model.Codigo)</dd>
+            <dt class="col-sm-3">Fecha</dt>
+            <dd class="col-sm-9">@Model.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+            <dt class="col-sm-3">Cliente</dt>
+            <dd class="col-sm-9">@Model.Cliente?.Nombre</dd>
+            <dt class="col-sm-3">Estado</dt>
+            <dd class="col-sm-9">
+                @if (Model.Estado == Sistema_Facturacion.Models.FacturaEstado.Anulada)
+                {
+                    <span class="badge bg-danger fs-6">Anulada</span>
+                }
+                else if (Model.Estado == Sistema_Facturacion.Models.FacturaEstado.Borrador)
+                {
+                    <span class="badge bg-secondary fs-6">Borrador</span>
+                }
+                else
+                {
+                    <span class="badge bg-success fs-6">Emitida</span>
+                }
+            </dd>
+        </dl>
+    </div>
+</div>
+<hr />
+<h4>Detalles</h4>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th class="text-end">Precio</th>
+            <th class="text-end">Cantidad</th>
+            <th class="text-end">Subtotal</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var d in Model.Detalles)
+    {
+        <tr>
+            <td>@d.Producto?.Descripcion</td>
+            <td class="text-end">@d.PrecioUnitario.ToString("C2")</td>
+            <td class="text-end">@d.Cantidad</td>
+            <td class="text-end">@((d.Cantidad * d.PrecioUnitario).ToString("C2"))</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<div class="d-flex flex-wrap gap-2 mt-3">
+    <a asp-action="Index" class="btn btn-secondary">Volver a la lista</a>
+    <a class="btn btn-outline-primary" asp-action="Print" asp-route-id="@Model.Id" target="_blank">Imprimir recibo</a>
+    @if (User.IsInRole("Administrador") && Model.Estado == Sistema_Facturacion.Models.FacturaEstado.Emitida)
+    {
+        <form asp-action="Anular" method="post" class="d-inline" onsubmit="return confirm('¿Está seguro de que desea anular esta factura? Esta acción no se puede deshacer.');">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <button type="submit" class="btn btn-danger">Anular factura</button>
+        </form>
+    }
+</div>

@@ -1,0 +1,208 @@
+﻿@model Sistema_Facturacion.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    string BadgePos(decimal v) => v >= 0 ? "bg-success" : "bg-danger";
+    string Sign(decimal v) => v >= 0 ? "+" : "";
+}
+
+<h1 class="mb-4">Dashboard</h1>
+
+<!-- Tarjetas productivas -->
+<div class="row g-3 mb-4">
+    <!-- Ventas Hoy -->
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <div class="fs-6 text-muted">Ventas hoy</div>
+                    <span class="badge @BadgePos(Model.VarVentasHoyPct)">@Sign(Model.VarVentasHoyPct)@Model.VarVentasHoyPct.ToString("0.##")%</span>
+                </div>
+                <div class="fs-4 fw-bold text-primary mb-1">@Model.VentasHoy.ToString("C2")</div>
+                <div class="small text-muted">@Model.FacturasHoy factura(s) · Ticket: @Model.TicketPromedioHoy.ToString("C2")</div>
+            </div>
+            <div class="card-footer bg-white pt-2 pb-2 d-flex flex-wrap gap-2">
+                <a asp-controller="Facturas" asp-action="Create" class="btn btn-sm btn-primary">Nueva factura</a>
+                <a asp-controller="Facturas" asp-action="Index" class="btn btn-sm btn-outline-primary">Ver facturas</a>
+            </div>
+        </div>
+    </div>
+    <!-- Ventas Mes -->
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <div class="fs-6 text-muted">Ventas mes</div>
+                    <span class="badge @BadgePos(Model.VarVentasMesPct)">@Sign(Model.VarVentasMesPct)@Model.VarVentasMesPct.ToString("0.##")%</span>
+                </div>
+                <div class="fs-4 fw-bold mb-1">@Model.VentasEsteMes.ToString("C2")</div>
+                <div class="small text-muted">@Model.FacturasEsteMes factura(s)</div>
+            </div>
+            <div class="card-footer bg-white pt-2 pb-2 d-flex flex-wrap gap-2">
+                <a asp-controller="Reportes" asp-action="Ventas" class="btn btn-sm btn-outline-secondary">Reporte ventas</a>
+                <a asp-controller="Reportes" asp-action="TopProductos" class="btn btn-sm btn-outline-secondary">Top productos</a>
+            </div>
+        </div>
+    </div>
+    <!-- Inventario -->
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <div class="fs-6 text-muted">Inventario</div>
+                    <span class="badge @((Model.ProductosBajoStock>0)?"bg-warning text-dark":"bg-success")">Bajo: @Model.ProductosBajoStock</span>
+                </div>
+                <div class="fs-4 fw-bold mb-1">@Model.StockTotal</div>
+                <div class="small text-muted">Total productos: @Model.TotalProductos</div>
+            </div>
+            <div class="card-footer bg-white pt-2 pb-2 d-flex flex-wrap gap-2">
+                <a asp-controller="Productos" asp-action="Index" class="btn btn-sm btn-outline-secondary">Productos</a>
+                <a asp-controller="Reportes" asp-action="BajoStock" class="btn btn-sm btn-outline-danger">Bajo stock</a>
+            </div>
+        </div>
+    </div>
+    <!-- Clientes -->
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="fs-6 text-muted mb-1 d-flex justify-content-between"><span>Clientes</span></div>
+                <div class="fs-4 fw-bold mb-1">@Model.TotalClientes</div>
+                <div class="small text-muted">Activos totales</div>
+            </div>
+            <div class="card-footer bg-white pt-2 pb-2 d-flex flex-wrap gap-2">
+                <a asp-controller="Clientes" asp-action="Create" class="btn btn-sm btn-success">Nuevo cliente</a>
+                <a asp-controller="Clientes" asp-action="Index" class="btn btn-sm btn-outline-secondary">Ver clientes</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráfico ventas por mes -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">Ventas por mes (últimos 6 meses)</div>
+            <div class="card-body"><canvas id="ventasMesChart" height="80"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Facturas recientes</span>
+                <a class="btn btn-sm btn-outline-primary" asp-controller="Facturas" asp-action="Index">Ver todas</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (Model.FacturasRecientes.Count == 0)
+                {
+                    <div class="list-group-item small text-muted">Sin facturas recientes.</div>
+                }
+                else
+                {
+                    @foreach (var f in Model.FacturasRecientes)
+                    {
+                        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" asp-controller="Facturas" asp-action="Details" asp-route-id="@f.Id">
+                            <span>
+                                <strong>@(string.IsNullOrWhiteSpace(f.Codigo) ? ("#"+f.Id) : ("#"+f.Codigo))</strong>
+                                <span class="text-muted">· @f.Fecha.ToLocalTime().ToString("dd/MM HH:mm")</span>
+                                <span class="ms-2">@f.Cliente</span>
+                            </span>
+                            <span class="fw-semibold">@f.Total.ToString("C2")</span>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Stock por categoría</div>
+            <div class="card-body">
+                @if (Model.StockCatLabels.Count == 0)
+                {
+                    <div class="small text-muted">Sin datos.</div>
+                }
+                else
+                {
+                    <canvas id="stockCatChart" height="120"></canvas>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Top 5 productos del mes (unidades)</div>
+            <div class="card-body">
+                @if (Model.TopProdLabels.Count == 0)
+                {
+                    <div class="small text-muted">Sin datos.</div>
+                }
+                else
+                {
+                    <canvas id="topProdChart" height="120"></canvas>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Bajo stock (top 8)</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Código</th><th>Descripción</th><th class="text-end">Stock</th></tr></thead>
+                    <tbody>
+                    @if (Model.BajoStockLista.Count == 0)
+                    {
+                        <tr><td colspan="3" class="text-muted small">Sin productos en umbral.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var p in Model.BajoStockLista)
+                        {
+                            <tr><td>@p.Codigo</td><td>@p.Descripcion</td><td class="text-end"><span class="badge text-bg-danger">@p.Stock</span></td></tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const ventasLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.VentasMesLabels));
+        const ventasData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.VentasMesData));
+        const stockLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StockCatLabels));
+        const stockData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StockCatData));
+        const topProdLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopProdLabels));
+        const topProdData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopProdData));
+
+        new Chart(document.getElementById('ventasMesChart'), {
+            type: 'line',
+            data: { labels: ventasLabels, datasets: [{ label: 'Ventas', data: ventasData, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,.15)', tension: .25, fill: true }] },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+
+        if (stockLabels.length) {
+            new Chart(document.getElementById('stockCatChart'), {
+                type: 'bar',
+                data: { labels: stockLabels, datasets: [{ label: 'Stock', data: stockData, backgroundColor: 'rgba(25,135,84,.6)' }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        if (topProdLabels.length) {
+            new Chart(document.getElementById('topProdChart'), {
+                type: 'bar',
+                data: { labels: topProdLabels, datasets: [{ label: 'Unidades', data: topProdData, backgroundColor: 'rgba(13,110,253,.6)' }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, precision: 0 } } }
+            });
+        }
+    </script>
+}

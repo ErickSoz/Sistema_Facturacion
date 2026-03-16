@@ -1,0 +1,13 @@
+@model Sistema_Facturacion.Models.Cliente
+@{
+    ViewData["Title"] = "Eliminar Cliente";
+}
+<h3>¿Está seguro que desea eliminar este cliente?</h3>
+<div>
+    <h4>@Model.Nombre</h4>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Eliminar</button>
+        <a asp-action="Index" class="btn btn-secondary ms-2">Cancelar</a>
+    </form>
+</div>

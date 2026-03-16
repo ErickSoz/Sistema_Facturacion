@@ -1,0 +1,29 @@
+@model Sistema_Facturacion.Models.Producto
+@{
+    ViewData["Title"] = "Detalles de Producto";
+}
+<h1>Detalles</h1>
+@if (TempData["StatusMessage"] != null)
+{
+    <div class="alert alert-warning">@TempData["StatusMessage"]</div>
+}
+<dl class="row">
+    <dt class="col-sm-2">Código</dt>
+    <dd class="col-sm-10">@Model.Codigo</dd>
+    <dt class="col-sm-2">Descripción</dt>
+    <dd class="col-sm-10">@Model.Descripcion</dd>
+    <dt class="col-sm-2">Categoría</dt>
+    <dd class="col-sm-10">@Model.Categoria?.Nombre</dd>
+    <dt class="col-sm-2">Marca</dt>
+    <dd class="col-sm-10">@Model.Marca?.Nombre</dd>
+    <dt class="col-sm-2">Precio Venta</dt>
+    <dd class="col-sm-10">@Model.PrecioVenta.ToString("C2")</dd>
+    <dt class="col-sm-2">Stock</dt>
+    <dd class="col-sm-10">@Model.Stock</dd>
+    <dt class="col-sm-2">Activo</dt>
+    <dd class="col-sm-10">@(Model.Activo ? "Sí" : "No")</dd>
+</dl>
+<div>
+    <a class="btn btn-secondary" asp-action="Index">Volver</a>
+    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Editar</a>
+</div>

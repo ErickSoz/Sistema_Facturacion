@@ -1,0 +1,124 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using Sistema_Facturacion.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FactuCore</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/holded.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Sistema_Facturacion.styles.css" asp-append-version="true" />
+    <style>
+        .fc-brand{display:flex;align-items:center;gap:.55rem;font-weight:600;letter-spacing:.5px}
+        .fc-logo{width:40px;height:40px;display:inline-flex}
+        .fc-logo img{width:100%;height:100%;transition:filter .3s ease}
+        .fc-logo:hover img{filter:brightness(1.08)}
+        .navbar-brand{padding:0}
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm bg-white border-bottom shadow-sm mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand text-primary" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="fc-brand">
+                        <span class="fc-logo">
+                            <img src="~/img/factucore-logo.svg" alt="Logo FactuCore" />
+                        </span>
+                        <span>FactuCore</span>
+                    </span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Mostrar navegación">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            var isAdmin = User.IsInRole("Administrador");
+                            var isSeller = User.IsInRole("Vendedor");
+                            var isWarehouse = User.IsInRole("Bodeguero");
+
+                            if (isAdmin || isSeller)
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Facturas" asp-action="Index">Facturación</a></li>
+                            }
+                            if (isAdmin || isWarehouse)
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Compras" asp-action="Index">Compras</a></li>
+                            }
+
+                            if (isAdmin)
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" id="inventarioDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Inventario</a>
+                                    <ul class="dropdown-menu" aria-labelledby="inventarioDropdown">
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Categorias" asp-action="Index">Categorías</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Marcas" asp-action="Index">Marcas</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Productos" asp-action="Index">Productos</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Clientes" asp-action="Index">Clientes</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Proveedores" asp-action="Index">Proveedores</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Backup" asp-action="Index">Respaldo / Restaurar</a></li>
+                                    </ul>
+                                </li>
+                            }
+
+                            if (isAdmin || isSeller)
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" id="reportesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Reportes</a>
+                                    <ul class="dropdown-menu" aria-labelledby="reportesDropdown">
+                                        <li><h6 class="dropdown-header">Ventas</h6></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Reportes" asp-action="Ventas">Ventas por fechas</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Reportes" asp-action="VentasCategoria">Ventas por categoría</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Reportes" asp-action="TopProductos">Productos más vendidos</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><h6 class="dropdown-header">Rentabilidad</h6></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Reportes" asp-action="UtilidadProductos">Utilidad por producto</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><h6 class="dropdown-header">Inventario</h6></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Reportes" asp-action="BajoStock">Bajo stock</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Movimientos" asp-action="Index">Movimientos de inventario</a></li>
+                                    </ul>
+                                </li>
+                            }
+
+                            if (isAdmin)
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
+                                    <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                                        <li><a class="dropdown-item" asp-area="" asp-page="/Users/Index">Usuarios</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-page="/Roles/Index">Roles</a></li>
+                                    </ul>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container-fluid px-3 px-md-4">
+        <main role="main" class="pb-3">@RenderBody()</main>
+    </div>
+    <footer class="border-top footer text-muted small">
+        <div class="container-fluid py-3 px-3 px-md-4">© @DateTime.Now.Year - FactuCore</div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

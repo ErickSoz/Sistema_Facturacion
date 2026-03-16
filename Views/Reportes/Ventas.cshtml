@@ -1,0 +1,80 @@
+@model Sistema_Facturacion.ViewModels.Reportes.VentasViewModel
+@{
+    ViewData["Title"] = "Reporte de Ventas";
+}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="mb-0">Ventas por rango de fechas</h2>
+</div>
+<form method="get" class="row g-3 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label">Desde</label>
+        <input type="date" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label">Hasta</label>
+        <input type="date" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label">Cliente</label>
+        <select name="clienteId" class="form-select" asp-items="Model.Clientes">
+            <option value="">-- Todos --</option>
+        </select>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a class="btn btn-success" asp-action="ExportVentas" asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")" asp-route-clienteId="@Model.ClienteId">Exportar Excel</a>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card text-bg-light h-100"><div class="card-body"><div class="text-muted">Total ventas</div><div class="fs-3 fw-bold">@Model.TotalVentas.ToString("C2")</div></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-light h-100"><div class="card-body"><div class="text-muted">Facturas</div><div class="fs-3 fw-bold">@Model.CantFacturas</div></div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-light h-100"><div class="card-body"><div class="text-muted">Ticket promedio</div><div class="fs-3 fw-bold">@Model.TicketPromedio.ToString("C2")</div></div></div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">Ventas por día</div>
+            <div class="card-body"><canvas id="ventasDia" height="120"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">Resultados</div>
+            <div class="card-body">
+                <table class="table table-sm table-striped">
+                    <thead><tr><th>Fecha</th><th>Cliente</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                            <td>@r.Cliente</td>
+                            <td class="text-end">@r.Total.ToString("C2")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Labels));
+        const data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Data));
+        new Chart(document.getElementById('ventasDia'), {
+            type: 'line', data: { labels: labels, datasets: [{ data: data, label: 'Ventas', borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,.2)', tension: .2 }] },
+            options: { plugins: { legend: { display: false } } }
+        });
+    </script>
+}

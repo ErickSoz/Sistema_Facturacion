@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Reportes";
+}
+<h1>Reportes</h1>
+<div class="list-group mb-4">
+    <a class="list-group-item list-group-item-action" asp-action="Ventas">Ventas por rango de fechas</a>
+    <a class="list-group-item list-group-item-action" asp-action="VentasCategoria">Ventas por categoría</a>
+    <a class="list-group-item list-group-item-action" asp-action="TopProductos">Top productos vendidos</a>
+    <a class="list-group-item list-group-item-action" asp-action="UtilidadProductos">Utilidad por producto</a>
+    <a class="list-group-item list-group-item-action" asp-action="BajoStock">Productos bajo stock</a>
+</div>
+
+<div class="card">
+    <div class="card-header">Exportar Dashboard (Excel)</div>
+    <div class="card-body">
+        <form asp-action="ExportDashboard" method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Desde</label>
+                <input type="date" name="desde" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Hasta</label>
+                <input type="date" name="hasta" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-success mt-3 mt-md-0">Exportar Dashboard</button>
+            </div>
+        </form>
+        <div class="form-text">El archivo incluye tarjetas KPI, gráficas y segmentadores (slicers) por marca y categoría.</div>
+    </div>
+</div>

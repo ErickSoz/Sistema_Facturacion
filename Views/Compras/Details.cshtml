@@ -1,0 +1,40 @@
+@model Sistema_Facturacion.Models.Compra
+@{
+    ViewData["Title"] = "Detalle de compra";
+}
+<h1>Compra #@Model.Id</h1>
+<p><strong>Fecha:</strong> @Model.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+<p><strong>Proveedor:</strong> @Model.Proveedor?.Nombre</p>
+<p><strong>Total:</strong> @Model.Total.ToString("C2")</p>
+
+<div class="mb-3 d-flex gap-2">
+    <a asp-action="Index" class="btn btn-secondary">Volver</a>
+    <a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="btn btn-outline-primary">Imprimir</a>
+    <a asp-action="Export" asp-route-id="@Model.Id" class="btn btn-outline-success">Exportar Excel</a>
+    <a asp-action="ExportWord" asp-route-id="@Model.Id" class="btn btn-outline-dark">Exportar Word</a>
+</div>
+
+<h4>Items</h4>
+<table class="table table-sm table-striped">
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th class="text-end">Cantidad</th>
+            <th class="text-end">Precio Unitario</th>
+            <th class="text-end">Subtotal</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var d in Model.Detalles)
+    {
+        var subtotal = d.Cantidad * d.PrecioUnitario;
+        <tr>
+            <td>@d.Producto?.Descripcion</td>
+            <td class="text-end">@d.Cantidad</td>
+            <td class="text-end">@d.PrecioUnitario.ToString("C2")</td>
+            <td class="text-end">@subtotal.ToString("C2")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+<p class="fw-bold text-end">Total: @Model.Total.ToString("C2")</p>

@@ -1,0 +1,226 @@
+@model Sistema_Facturacion.ViewModels.FacturaCreateViewModel
+@{
+    ViewData["Title"] = "Nueva Factura";
+}
+<h1>Nueva Factura</h1>
+<hr />
+<form id="facturaForm" asp-action="Create" method="post">
+    <div id="formAlert" class="alert alert-danger d-none"></div>
+    <div class="row g-3">
+        <div class="col-md-6 position-relative">
+            <label asp-for="NuevoClienteNombre" class="form-label">Cliente</label>
+            <input asp-for="NuevoClienteNombre" class="form-control" id="clienteNombre" autocomplete="off" placeholder="Escriba nombre, teléfono o email" />
+            <div id="clienteSugerencias" class="list-group position-absolute w-100" style="z-index:1000"></div>
+            <span class="text-muted small">Si coincide con un cliente existente podrás seleccionarlo; de lo contrario se registrará como nuevo.</span>
+            <input type="hidden" asp-for="ClienteId" id="clienteId" />
+        </div>
+        <div class="col-md-3">
+            <label asp-for="NuevoClienteTelefono" class="form-label"></label>
+            <input asp-for="NuevoClienteTelefono" class="form-control" id="clienteTelefono" />
+        </div>
+        <div class="col-md-3">
+            <label asp-for="NuevoClienteEmail" class="form-label"></label>
+            <input asp-for="NuevoClienteEmail" class="form-control" id="clienteEmail" />
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center mt-4 mb-2">
+        <h5 class="mb-0 me-3">Productos</h5>
+        <button type="button" id="btnAddItem" class="btn btn-sm btn-success">Agregar producto</button>
+    </div>
+    <table class="table align-middle" id="itemsTable">
+        <thead>
+            <tr>
+                <th style="width: 55%">Producto</th>
+                <th style="width: 15%">Cantidad</th>
+                <th class="text-end" style="width: 20%">Subtotal</th>
+                <th style="width: 10%"></th>
+            </tr>
+        </thead>
+        <tbody>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="2" class="text-end fw-bold">Total</td>
+                <td class="text-end fw-bold"><span id="facturaTotal">$0.00</span></td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <button type="submit" class="btn btn-primary" id="btnGuardar" disabled>Guardar</button>
+    <a asp-action="Index" class="btn btn-secondary ms-2">Cancelar</a>
+</form>
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+    <script>
+        const alertBox = document.getElementById('formAlert');
+        function showError(msg) {
+            if (!alertBox) return;
+            alertBox.textContent = msg;
+            alertBox.classList.remove('d-none');
+            alertBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function clearError(){ if (alertBox) { alertBox.classList.add('d-none'); alertBox.textContent = ''; } }
+
+        // --- Cliente autocomplete ---
+        const sug = document.getElementById('clienteSugerencias');
+        const nombreInput = document.getElementById('clienteNombre');
+        const idInput = document.getElementById('clienteId');
+        const telInput = document.getElementById('clienteTelefono');
+        const emailInput = document.getElementById('clienteEmail');
+
+        let timer;
+        nombreInput.addEventListener('input', () => {
+            idInput.value = '';
+            clearTimeout(timer);
+            const q = nombreInput.value.trim();
+            if (q.length < 2) { sug.innerHTML = ''; updateSaveState(); return; }
+            timer = setTimeout(async () => {
+                const r = await fetch(`/Clientes/Search?q=${encodeURIComponent(q)}`);
+                const items = await r.json();
+                sug.innerHTML = '';
+                if (items.length === 0) { updateSaveState(); return; }
+                items.forEach(c => {
+                    const a = document.createElement('a');
+                    a.href = '#';
+                    a.className = 'list-group-item list-group-item-action';
+                    a.textContent = `${c.nombre} ${(c.telefono||'')} ${(c.email||'')}`.trim();
+                    a.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        idInput.value = c.id;
+                        nombreInput.value = c.nombre;
+                        telInput.value = c.telefono || '';
+                        emailInput.value = c.email || '';
+                        sug.innerHTML = '';
+                        updateSaveState();
+                    });
+                    sug.appendChild(a);
+                });
+                updateSaveState();
+            }, 200);
+        });
+        document.addEventListener('click', (e) => { if (!sug.contains(e.target) && e.target !== nombreInput) sug.innerHTML = ''; });
+
+        // --- Productos ---
+        function precioProducto(id){ return productosMap.get(Number(id)) || 0; }
+        function recalc(){
+            let total = 0;
+            document.querySelectorAll('#itemsTable tbody tr').forEach(row => {
+                const idField = row.querySelector('.item-producto-id');
+                const qtyInput = row.querySelector('.item-cantidad');
+                const subEl = row.querySelector('.item-subtotal');
+                const pid = idField?.value || 0;
+                const qty = Number(qtyInput?.value || 0);
+                const precio = precioProducto(pid);
+                const sub = precio * qty;
+                if (subEl) subEl.textContent = sub.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
+                total += sub;
+            });
+            document.getElementById('facturaTotal').textContent = total.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
+            updateSaveState();
+        }
+        function wireRow(row){
+            const input = row.querySelector('.item-producto-search');
+            const list = row.querySelector('.item-sug');
+            const idField = row.querySelector('.item-producto-id');
+            input.addEventListener('input', async () => {
+                idField.value = '';
+                list.innerHTML = '';
+                const q = input.value.trim();
+                if (q.length < 2){ updateSaveState(); return; }
+                const r = await fetch(`/Productos/Search?q=${encodeURIComponent(q)}`);
+                const items = await r.json();
+                items.forEach(p => {
+                    const li = document.createElement('a');
+                    li.href = '#';
+                    li.className = 'list-group-item list-group-item-action';
+                    li.textContent = `${p.descripcion} (Cod: ${p.codigo}) - $${p.precio.toFixed(2)} [Stock: ${p.stock}]`;
+                    li.addEventListener('click', (e)=>{
+                        e.preventDefault();
+                        idField.value = p.id;
+                        idField.dataset.stock = p.stock;
+                        idField.dataset.desc = p.descripcion;
+                        input.value = p.descripcion;
+                        list.innerHTML='';
+                        recalc();
+                    });
+                    list.appendChild(li);
+                });
+                updateSaveState();
+            });
+            row.querySelector('.item-cantidad').addEventListener('input', recalc);
+        }
+        function addRow(){
+            const tbody = document.querySelector('#itemsTable tbody');
+            const idx = tbody.querySelectorAll('tr').length;
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="position-relative">
+                    <input type="text" class="form-control item-producto-search" placeholder="Escriba para buscar producto" autocomplete="off" />
+                    <div class="list-group position-absolute w-100 item-sug" style="z-index:1000"></div>
+                    <input type="hidden" name="Items[${idx}].ProductoId" class="item-producto-id" />
+                </td>
+                <td>
+                    <input name="Items[${idx}].Cantidad" type="number" min="1" value="1" class="form-control item-cantidad" />
+                </td>
+                <td class="text-end"><span class="item-subtotal">$0.00</span></td>
+                <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('tr').remove();recalc();">Quitar</button>
+                </td>`;
+            tbody.appendChild(row);
+            wireRow(row);
+            updateSaveState();
+        }
+
+        document.getElementById('btnAddItem').addEventListener('click', addRow);
+
+        // Validación completa al guardar
+        function validateForm(){
+            clearError();
+            const clienteId = (idInput.value||'').trim();
+            const clienteNombre = (nombreInput.value||'').trim();
+            if (!clienteId && clienteNombre.length === 0) { showError('Ingrese el nombre del cliente o seleccione uno existente.'); nombreInput.focus(); return false; }
+
+            const rows = Array.from(document.querySelectorAll('#itemsTable tbody tr'));
+            if (rows.length === 0) { showError('Agregue al menos un producto.'); return false; }
+            for (let i=0;i<rows.length;i++){
+                const idField = rows[i].querySelector('.item-producto-id');
+                const qtyInput = rows[i].querySelector('.item-cantidad');
+                const pid = Number(idField?.value || 0);
+                const qty = Number(qtyInput?.value || 0);
+                if (!pid) { showError(`Seleccione un producto válido en la fila ${i+1}.`); return false; }
+                if (!Number.isFinite(qty) || qty < 1) { showError(`Ingrese una cantidad válida`); return false; }
+                const stock = Number(idField?.dataset.stock || '0');
+                const desc = idField?.dataset.desc || 'Producto';
+                if (stock === 0) { showError(`${desc} tiene stock 0. No se puede facturar.`); return false; }
+                if (qty > stock) { showError(`${desc} tiene stock insuficiente (disponible: ${stock}).`); return false; }
+            }
+            return true;
+        }
+
+        function updateSaveState(){
+            const btn = document.getElementById('btnGuardar');
+            if (!btn) return;
+            const hasItem = document.querySelector('#itemsTable tbody tr') !== null;
+            const nombreOK = (document.getElementById('clienteId').value || document.getElementById('clienteNombre').value.trim()).length > 0;
+            btn.disabled = !hasItem || !nombreOK;
+        }
+
+        document.getElementById('facturaForm')?.addEventListener('submit', (e) => {
+            // Renumerar índices
+            const rows = Array.from(document.querySelectorAll('#itemsTable tbody tr'));
+            rows.forEach((row, i) => {
+                row.querySelector('.item-producto-id')?.setAttribute('name', `Items[${i}].ProductoId`);
+                row.querySelector('.item-cantidad')?.setAttribute('name', `Items[${i}].Cantidad`);
+            });
+            if (!validateForm()) { e.preventDefault(); }
+        });
+
+        // precios para cálculo
+        const productosMap = new Map(
+            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ProductosOptions.Select(p => new [] { p.Id, p.PrecioVenta })))
+        );
+    </script>
+}

@@ -1,0 +1,70 @@
+@model Sistema_Facturacion.ViewModels.Reportes.UtilidadProductosViewModel
+@{
+    ViewData["Title"] = "Utilidad por producto";
+}
+<h1>Utilidad por producto</h1>
+<form method="get" class="row g-3 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label">Desde</label>
+        <input type="date" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label">Hasta</label>
+        <input type="date" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a class="btn btn-success" asp-action="ExportUtilidadProductos" asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")">Exportar Excel</a>
+    </div>
+</form>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Utilidad por producto</div>
+            <div class="card-body"><canvas id="utilChart" height="140"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Resultados</div>
+            <div class="card-body">
+                <table class="table table-sm table-striped">
+                    <thead><tr><th>Código</th><th>Descripción</th><th class="text-end">Cant.</th><th class="text-end">Ventas</th><th class="text-end">Costo</th><th class="text-end">Utilidad</th><th class="text-end">Margen %</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>@r.Codigo</td>
+                            <td>@r.Descripcion</td>
+                            <td class="text-end">@r.Cantidad</td>
+                            <td class="text-end">@r.Ventas.ToString("C2")</td>
+                            <td class="text-end">@r.Costo.ToString("C2")</td>
+                            <td class="text-end">@r.Utilidad.ToString("C2")</td>
+                            <td class="text-end">@r.Margen.ToString("0.##")%</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <div class="mt-2 text-end">
+                    <strong>Total Ventas:</strong> @Model.TotalVentas.ToString("C2")
+                    <br /><strong>Total Costo:</strong> @Model.TotalCosto.ToString("C2")
+                    <br /><strong>Total Utilidad:</strong> @Model.TotalUtilidad.ToString("C2")
+                    <br /><strong>Margen Global:</strong> @Model.MargenGlobal.ToString("0.##")%
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Labels));
+        const data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Utilidades));
+        new Chart(document.getElementById('utilChart'), {
+            type: 'bar', data: { labels: labels, datasets: [{ data: data, label: 'Utilidad', backgroundColor: 'rgba(25,135,84,.6)' }] },
+            options: { plugins: { legend: { display: false } }, indexAxis: 'y' }
+        });
+    </script>
+}

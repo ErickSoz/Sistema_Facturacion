@@ -1,0 +1,54 @@
+@model Sistema_Facturacion.ViewModels.Reportes.BajoStockViewModel
+@{
+    ViewData["Title"] = "Bajo stock";
+}
+<h1>Productos bajo stock</h1>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-2">
+        <label class="form-label">Umbral</label>
+        <input type="number" name="umbral" value="@Model.Umbral" min="0" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Categoría</label>
+        <select name="categoriaId" asp-items="Model.Categorias" class="form-select">
+            <option value="">-- Todas --</option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Marca</label>
+        <select name="marcaId" asp-items="Model.Marcas" class="form-select">
+            <option value="">-- Todas --</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end gap-2">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a class="btn btn-outline-success" asp-action="ExportBajoStock" asp-route-umbral="@Model.Umbral" asp-route-categoriaId="@Model.CategoriaId" asp-route-marcaId="@Model.MarcaId">Exportar</a>
+    </div>
+</form>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th>Categoría</th>
+            <th>Marca</th>
+            <th class="text-end">Stock</th>
+            <th class="text-end">Precio Venta</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        <tr>
+            <td>@r.Codigo</td>
+            <td>@r.Descripcion</td>
+            <td>@r.Categoria</td>
+            <td>@r.Marca</td>
+            <td class="text-end">@r.Stock</td>
+            <td class="text-end">@r.PrecioVenta.ToString("C2")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+<p><strong>Total productos:</strong> @Model.TotalProductos</p>

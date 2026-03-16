@@ -1,0 +1,66 @@
+@model IEnumerable<Sistema_Facturacion.Models.Cliente>
+@{
+    ViewData["Title"] = "Clientes";
+    int total = ViewBag.TotalCount ?? 0;
+    int page = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 12;
+    string q = ViewBag.Q as string ?? string.Empty;
+    int pages = (int)Math.Ceiling(total / (double)pageSize);
+}
+<h1>Clientes</h1>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input type="text" name="q" value="@q" class="form-control" placeholder="Buscar por nombre, teléfono o email" />
+    </div>
+    <div class="col-md-2">
+        <select name="pageSize" class="form-select">
+            <option value="12" selected="@(pageSize==12)">12</option>
+            <option value="25" selected="@(pageSize==25)">25</option>
+            <option value="50" selected="@(pageSize==50)">50</option>
+        </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <a class="btn btn-success" asp-action="Create">Crear nuevo</a>
+    </div>
+</form>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+            <th>Activo</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.Nombre</td>
+            <td>@item.Telefono</td>
+            <td>@item.Email</td>
+            <td>@(item.Activo ? "Sí" : "No")</td>
+            <td>
+                <a asp-action="Details" asp-route-id="@item.Id">Detalles</a> |
+                <a asp-action="Edit" asp-route-id="@item.Id">Editar</a> |
+                <a asp-action="Delete" asp-route-id="@item.Id">Eliminar</a>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+@if (pages > 1)
+{
+    <nav>
+        <ul class="pagination">
+            @for (int i = 1; i <= pages; i++)
+            {
+                <li class="page-item @(i==page?"active":"")">
+                    <a class="page-link" asp-route-q="@q" asp-route-pageSize="@pageSize" asp-route-page="@i">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

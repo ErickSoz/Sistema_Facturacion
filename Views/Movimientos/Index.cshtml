@@ -1,0 +1,59 @@
+@model IEnumerable<Sistema_Facturacion.Models.MovimientoInventario>
+@{
+    ViewData["Title"] = "Movimientos de Inventario";
+    var productoIdQuery = ViewContext?.HttpContext?.Request?.Query["productoId"].ToString();
+}
+<h1>Movimientos de Inventario</h1>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-2">
+        <label class="form-label">Desde</label>
+        <input type="date" name="desde" value="@ViewBag.Desde" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Hasta</label>
+        <input type="date" name="hasta" value="@ViewBag.Hasta" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Producto</label>
+        <select name="productoId" asp-items="ViewBag.Productos" class="form-select">
+            <option value="">-- Todos --</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Tipo</label>
+        <select name="tipo" class="form-select" value="@ViewBag.Tipo">
+            <option value="">-- Todos --</option>
+            <option value="Entrada" selected="@(ViewBag.Tipo=="Entrada")">Entrada</option>
+            <option value="Salida" selected="@(ViewBag.Tipo=="Salida")">Salida</option>
+            <option value="Ajuste" selected="@(ViewBag.Tipo=="Ajuste")">Ajuste</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end gap-2">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a class="btn btn-outline-success" asp-action="Export" asp-route-desde="@ViewBag.Desde" asp-route-hasta="@ViewBag.Hasta" asp-route-productoId="@productoIdQuery" asp-route-tipo="@ViewBag.Tipo">Exportar</a>
+    </div>
+</form>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Producto</th>
+            <th>Tipo</th>
+            <th class="text-end">Cantidad</th>
+            <th>Observación</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var m in Model)
+    {
+        <tr>
+            <td>@m.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+            <td>@m.Producto?.Descripcion</td>
+            <td>@m.Tipo</td>
+            <td class="text-end">@m.Cantidad</td>
+            <td>@m.Observacion</td>
+        </tr>
+    }
+    </tbody>
+</table>

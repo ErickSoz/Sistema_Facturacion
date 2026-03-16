@@ -1,0 +1,51 @@
+@model Sistema_Facturacion.Models.Producto
+@{
+    ViewData["Title"] = "Editar Producto";
+}
+<h1>Editar Producto</h1>
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="RowVersion" />
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="Codigo" class="form-label"></label>
+            <input asp-for="Codigo" class="form-control" />
+        </div>
+        <div class="col-md-8">
+            <label asp-for="Descripcion" class="form-label"></label>
+            <input asp-for="Descripcion" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Categoría</label>
+            <select asp-for="CategoriaId" class="form-select" asp-items="@(new SelectList((IEnumerable<Sistema_Facturacion.Models.Categoria>)ViewBag.Categorias, "Id", "Nombre"))">
+                <option value="">-- seleccione --</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Marca</label>
+            <select asp-for="MarcaId" class="form-select" asp-items="@(new SelectList((IEnumerable<Sistema_Facturacion.Models.Marca>)ViewBag.Marcas, "Id", "Nombre"))">
+                <option value="">-- seleccione --</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="PrecioVenta" class="form-label"></label>
+            <input asp-for="PrecioVenta" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="PrecioCompra" class="form-label"></label>
+            <input asp-for="PrecioCompra" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Stock" class="form-label"></label>
+            <input asp-for="Stock" class="form-control" />
+        </div>
+        <div class="col-md-4 form-check mt-4">
+            <input asp-for="Activo" class="form-check-input" type="checkbox" id="activoChk" />
+            <label class="form-check-label" for="activoChk">Activo</label>
+        </div>
+    </div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a asp-action="Index" class="btn btn-secondary ms-2">Cancelar</a>
+    </div>
+</form>

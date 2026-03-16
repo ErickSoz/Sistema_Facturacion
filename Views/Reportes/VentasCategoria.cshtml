@@ -1,0 +1,60 @@
+@model Sistema_Facturacion.ViewModels.Reportes.VentasCategoriaViewModel
+@{
+    ViewData["Title"] = "Ventas por categoría";
+}
+<h1>Ventas por categoría</h1>
+<form method="get" class="row g-3 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label">Desde</label>
+        <input type="date" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label">Hasta</label>
+        <input type="date" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a class="btn btn-success" asp-action="ExportVentasCategoria" asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")">Exportar Excel</a>
+    </div>
+</form>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Distribución por categoría</div>
+            <div class="card-body"><canvas id="catChart" height="140"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Resultados</div>
+            <div class="card-body">
+                <table class="table table-sm table-striped">
+                    <thead><tr><th>Categoría</th><th class="text-end">Cantidad</th><th class="text-end">Importe</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>@r.Categoria</td>
+                            <td class="text-end">@r.Cantidad</td>
+                            <td class="text-end">@r.Importe.ToString("C2")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Labels));
+        const data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Data));
+        new Chart(document.getElementById('catChart'), {
+            type: 'doughnut', data: { labels: labels, datasets: [{ data: data, backgroundColor: ['#0d6efd','#198754','#dc3545','#ffc107','#6f42c1','#20c997','#fd7e14'] }] },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+    </script>
+}

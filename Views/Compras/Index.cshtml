@@ -1,0 +1,45 @@
+@model IEnumerable<Sistema_Facturacion.Models.Compra>
+@{
+    ViewData["Title"] = "Compras";
+}
+<h1 class="mb-3">Compras</h1>
+<p>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-circle me-1"></i> Registrar compra</a>
+</p>
+<table class="table table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Nº</th>
+            <th>Fecha</th>
+            <th>Proveedor</th>
+            <th class="text-end">Total</th>
+            <th class="text-end">Ítems</th>
+            <th class="text-center" style="width:130px">Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var c in Model)
+    {
+        <tr>
+            <td>@c.Id</td>
+            <td>@c.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+            <td>@c.Proveedor?.Nombre</td>
+            <td class="text-end">@c.Total.ToString("C2")</td>
+            <td class="text-end">@c.Detalles.Count</td>
+            <td class="text-center">
+                <div class="btn-group">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@c.Id">Detalles</a>
+                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="visually-hidden">Más</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" asp-action="Print" asp-route-id="@c.Id" target="_blank">Imprimir</a></li>
+                        <li><a class="dropdown-item" asp-action="Export" asp-route-id="@c.Id">Exportar Excel</a></li>
+                        <li><a class="dropdown-item" asp-action="ExportWord" asp-route-id="@c.Id">Exportar Word</a></li>
+                    </ul>
+                </div>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
